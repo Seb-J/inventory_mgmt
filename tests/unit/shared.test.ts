@@ -174,36 +174,37 @@ describe('mini-codes et scans', () => {
   test('les codes générés sont valides et sans caractères ambigus', () => {
     for (let i = 0; i < 200; i++) {
       const code = generateCode((n) => randomBytes(n));
-      assert.equal(code.length, 6);
+      assert.equal(code.length, 4);
       for (const ch of code) assert.ok(CODE_ALPHABET.includes(ch));
       assert.equal(normalizeCode(code), code);
     }
   });
 
   test('saisie manuelle tolérante', () => {
-    assert.equal(normalizeCode(' ab-2c 9z '), 'AB2C9Z');
+    assert.equal(normalizeCode(' ab-2 c '), 'AB2C');
+    assert.equal(normalizeCode('AB2'), null);
     assert.equal(normalizeCode('AB2C9'), null);
-    assert.equal(normalizeCode('AB2C90'), null);
-    assert.equal(normalizeCode('ABOC9Z'), null);
+    assert.equal(normalizeCode('AB20'), null);
+    assert.equal(normalizeCode('ABOC'), null);
   });
 
   test('lecture d’un QR : adresse complète, majuscules, autre domaine, code seul', () => {
-    assert.deepEqual(parseScan('https://outils.example.org/t/AB2C9Z'), { kind: 'tool', code: 'AB2C9Z' });
-    assert.deepEqual(parseScan('HTTPS://OUTILS.EXAMPLE.ORG/L/AB2C9Z'), { kind: 'location', code: 'AB2C9Z' });
-    assert.deepEqual(parseScan('http://ancien-domaine.test/app/t/ab2c9z/?x=1'), { kind: 'tool', code: 'AB2C9Z' });
-    assert.deepEqual(parseScan('ab2c9z'), { kind: 'unknown', code: 'AB2C9Z' });
+    assert.deepEqual(parseScan('https://outils.example.org/t/AB2C'), { kind: 'tool', code: 'AB2C' });
+    assert.deepEqual(parseScan('HTTPS://OUTILS.EXAMPLE.ORG/L/AB2C'), { kind: 'location', code: 'AB2C' });
+    assert.deepEqual(parseScan('http://ancien-domaine.test/app/t/ab2c/?x=1'), { kind: 'tool', code: 'AB2C' });
+    assert.deepEqual(parseScan('ab2c'), { kind: 'unknown', code: 'AB2C' });
     assert.equal(parseScan('https://example.org/autre/chose'), null);
     assert.equal(parseScan('https://example.org/t/nope'), null);
     assert.equal(parseScan(''), null);
   });
 
   test('adresse encodée dans le QR', () => {
-    assert.equal(scanUrl('https://o.example.org/', 'tool', 'AB2C9Z', false), 'https://o.example.org/t/AB2C9Z');
-    assert.equal(scanUrl('https://o.example.org', 'location', 'AB2C9Z', true), 'HTTPS://O.EXAMPLE.ORG/L/AB2C9Z');
+    assert.equal(scanUrl('https://o.example.org/', 'tool', 'AB2C', false), 'https://o.example.org/t/AB2C');
+    assert.equal(scanUrl('https://o.example.org', 'location', 'AB2C', true), 'HTTPS://O.EXAMPLE.ORG/L/AB2C');
     // Aller-retour : ce qu'on imprime doit être relu tel quel.
-    assert.deepEqual(parseScan(scanUrl('https://o.example.org', 'location', 'AB2C9Z', true)), {
+    assert.deepEqual(parseScan(scanUrl('https://o.example.org', 'location', 'AB2C', true)), {
       kind: 'location',
-      code: 'AB2C9Z',
+      code: 'AB2C',
     });
   });
 });
@@ -249,12 +250,12 @@ describe('vue locale (catalogue + file d’attente)', () => {
     epoch: 'e',
     serverTime: 1000,
     tools: [
-      { ...base, id: 't1', code: 'AAAAAA', name: 'Pince', description: '', photo: null, thumb: null, categoryIds: [], updatedAt: 1 },
-      { ...base, id: 't2', code: 'BBBBBB', name: 'Foreuse', description: '', photo: null, thumb: null, categoryIds: [], updatedAt: 1 },
+      { ...base, id: 't1', code: 'AAAA', name: 'Pince', description: '', photo: null, thumb: null, categoryIds: [], updatedAt: 1 },
+      { ...base, id: 't2', code: 'BBBB', name: 'Foreuse', description: '', photo: null, thumb: null, categoryIds: [], updatedAt: 1 },
     ],
     locations: [
-      { id: 'loc-a', parentId: null, name: 'A', code: 'CCCCCC', sortOrder: 0 },
-      { id: 'loc-b', parentId: null, name: 'B', code: 'DDDDDD', sortOrder: 1 },
+      { id: 'loc-a', parentId: null, name: 'A', code: 'CCCC', sortOrder: 0 },
+      { id: 'loc-b', parentId: null, name: 'B', code: 'DDDD', sortOrder: 1 },
     ],
     categories: [],
     statuses: [{ id: 'ok', name: 'Bon état', color: 'green', emailAlert: false, isDefault: true, sortOrder: 0 }],

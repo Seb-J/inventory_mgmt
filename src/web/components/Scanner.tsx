@@ -165,7 +165,7 @@ export function Scanner({ hint, onDetect }: Props) {
         <Group gap="xs" align="flex-end" wrap="nowrap">
           <TextInput
             label={t('scan.manual')}
-            placeholder="AB2C9Z"
+            placeholder="AB2C"
             value={manual}
             onChange={(event) => setManual(event.currentTarget.value.toUpperCase())}
             maxLength={CODE_LENGTH + 4}

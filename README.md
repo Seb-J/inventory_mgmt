@@ -120,7 +120,7 @@ Trois choix structurent le reste :
    porte un identifiant unique, donc un renvoi après coupure ne le rejoue jamais. Les mêmes règles
    (`src/shared/rules.ts`) tournent des deux côtés, et c'est le serveur qui tranche : un geste fait
    hors réseau et dépassé entre-temps par celui d'un collègue est refusé et signalé.
-3. **Un QR est une adresse courte et opaque** (`https://…/t/AB2C9Z` pour un outil, `/l/…` pour un
+3. **Un QR est une adresse courte et opaque** (`https://…/t/AB2C` pour un outil, `/l/…` pour un
    lieu). L'appareil photo du téléphone ouvre directement la fiche ; l'étiquette n'imprime que le
    nom et le mini-code, qui se tape à la main si le QR est abîmé.
 

@@ -223,7 +223,7 @@ describe('référentiels', () => {
   test('lieux : hiérarchie, déplacement sans boucle, archivage seulement si vide', () => {
     const { ctx, siteA, boardA, siteB, tool, admin } = makeWorld();
     const zone = createLocation(ctx, { parentId: siteA, name: 'Atelier' });
-    assert.match(zone.code, /^[2-9A-Z]{6}$/);
+    assert.match(zone.code, /^[2-9A-Z]{4}$/);
     assert.equal(updateLocation(ctx, boardA, { parentId: zone.id }).parentId, zone.id);
     expectError(() => updateLocation(ctx, siteA, { parentId: boardA }), 'cycle');
     expectError(() => updateLocation(ctx, boardA, { parentId: 'inconnu' }), 'not_found');

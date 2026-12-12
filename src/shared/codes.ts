@@ -6,7 +6,12 @@
 
 /** Sans 0/O, 1/I/L ni U : pas de confusion à la lecture ni à la saisie. */
 export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
-export const CODE_LENGTH = 6;
+/**
+ * Quatre caractères : 810 000 codes possibles. La longueur ne sert pas à l'unicité (le serveur la
+ * vérifie à la création) mais à ce qu'une faute de frappe tombe rarement sur le code d'un autre
+ * objet : environ une fois sur mille pour quelques centaines d'outils et de lieux.
+ */
+export const CODE_LENGTH = 4;
 
 const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
 
