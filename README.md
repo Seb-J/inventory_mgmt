@@ -17,6 +17,7 @@ Sur téléphone, pour les techniciens :
 - demander un transfert vers un autre site, avec une date et une remarque ;
 - déposer un outil sur un autre lieu en scannant le QR de ce lieu ;
 - consulter tout le catalogue et agir **sans réseau** : les gestes partent dès que le réseau revient.
+- installer l'application sur l'écran d'accueil : elle le propose d'elle-même tant que ce n'est pas fait.
 
 Sur ordinateur, pour les admins :
 

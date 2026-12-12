@@ -1,14 +1,15 @@
-// Réglages personnels : langue, nom affiché, déconnexion.
+// Réglages personnels : langue, nom affiché, installation, déconnexion.
 
 import { Button, Group, Modal, Paper, Select, Stack, Text, TextInput, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconLogout } from '@tabler/icons-react';
+import { IconDownload, IconLogout } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { LIMITS, LOCALES } from '../../shared/types.ts';
 import type { Locale } from '../../shared/types.ts';
 import { api, errorMessage } from '../api.ts';
 import { LOCALE_NAMES, setLocale, useI18n } from '../i18n/index.ts';
+import { promptInstall, useInstall } from '../install.ts';
 import { useAuth, useMe } from '../state/auth.tsx';
 import { useEngine, useSyncInfo } from '../state/sync.tsx';
 
@@ -18,6 +19,7 @@ export function SettingsPage() {
   const { setMe, logout } = useAuth();
   const engine = useEngine();
   const { pending } = useSyncInfo();
+  const install = useInstall();
   const [name, setName] = useState(me.name);
   const [saving, setSaving] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -105,9 +107,18 @@ export function SettingsPage() {
         </Stack>
       </Paper>
 
-      <Text size="sm" c="dimmed">
-        {t('settings.install')}
-      </Text>
+      {/* L'installation reste offerte ici quand la proposition de la liste a été reportée. */}
+      {install.mode === 'prompt' ? (
+        <Button variant="light" leftSection={<IconDownload size={18} />} onClick={() => void promptInstall()} data-testid="settings-install">
+          {t('install.title')}
+        </Button>
+      ) : (
+        !install.installed && (
+          <Text size="sm" c="dimmed" data-testid="settings-install-hint">
+            {install.mode === 'ios' ? t('install.ios') : t('settings.install')}
+          </Text>
+        )
+      )}
 
       <Button variant="default" color="red" leftSection={<IconLogout size={18} />} onClick={() => void askLogout()} loading={leaving} data-testid="logout">
         {t('settings.logout')}

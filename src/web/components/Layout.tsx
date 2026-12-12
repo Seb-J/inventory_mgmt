@@ -9,6 +9,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { useI18n } from '../i18n/index.ts';
 import { useAuth, useMe } from '../state/auth.tsx';
 import { useSyncInfo } from '../state/sync.tsx';
+import { InstallPrompt } from './InstallPrompt.tsx';
 
 export function SyncBadge() {
   const { t, tn } = useI18n();
@@ -119,6 +120,8 @@ export function Layout() {
           <Outlet />
         </Container>
       </AppShell.Main>
+
+      {onList && <InstallPrompt />}
 
       <AppShell.Footer>
         <Container size="sm" p={0} h="100%">

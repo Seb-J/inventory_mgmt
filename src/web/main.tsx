@@ -3,6 +3,8 @@
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 import './app.css';
+// Chargé dès le démarrage : le navigateur annonce très tôt que l'application est installable.
+import './install.ts';
 
 import { Center, createTheme, Loader, MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';

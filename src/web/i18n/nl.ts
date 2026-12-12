@@ -215,6 +215,12 @@ export const nl: Record<Key, string> = {
   'settings.logoutAnyway': 'Toch afmelden',
   'settings.logoutOffline': 'Geen netwerk: het afmelden wordt op de server afgerond zodra je weer online bent.',
   'settings.install': 'Om het als app te gebruiken: browsermenu, dan “Toevoegen aan startscherm”.',
+  'install.title': 'App installeren',
+  'install.benefit': 'Open de app rechtstreeks vanaf je startscherm, op volledig scherm, ook zonder netwerk.',
+  'install.action': 'Installeren',
+  'install.later': 'Later',
+  'install.ios': 'Tik op de deelknop van je browser en kies “Zet op beginscherm”.',
+  'install.understood': 'Begrepen',
 
   'admin.tools': 'Gereedschap',
   'admin.transfers': 'Transfers',

@@ -216,6 +216,12 @@ export const fr = {
   'settings.logoutAnyway': 'Me déconnecter quand même',
   'settings.logoutOffline': 'Pas de réseau : la déconnexion sera terminée côté serveur à ta prochaine connexion à internet.',
   'settings.install': 'Pour l’avoir comme une appli : menu du navigateur, puis « Ajouter à l’écran d’accueil ».',
+  'install.title': 'Installer l’application',
+  'install.benefit': 'Un accès direct depuis l’écran d’accueil, en plein écran, même sans réseau.',
+  'install.action': 'Installer',
+  'install.later': 'Plus tard',
+  'install.ios': 'Touche le bouton Partager du navigateur, puis «\u00a0Sur l’écran d’accueil\u00a0».',
+  'install.understood': 'J’ai compris',
 
   'admin.tools': 'Outils',
   'admin.transfers': 'Transferts',

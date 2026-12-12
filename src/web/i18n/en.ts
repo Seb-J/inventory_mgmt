@@ -215,6 +215,12 @@ export const en: Record<Key, string> = {
   'settings.logoutAnyway': 'Sign out anyway',
   'settings.logoutOffline': 'No network: sign-out will be completed on the server the next time you are online.',
   'settings.install': 'To use it like an app: browser menu, then “Add to Home screen”.',
+  'install.title': 'Install the app',
+  'install.benefit': 'Open it straight from your home screen, full screen, even offline.',
+  'install.action': 'Install',
+  'install.later': 'Later',
+  'install.ios': 'Tap your browser’s Share button, then “Add to Home Screen”.',
+  'install.understood': 'Got it',
 
   'admin.tools': 'Tools',
   'admin.transfers': 'Transfers',
