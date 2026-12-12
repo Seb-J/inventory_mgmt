@@ -1,0 +1,78 @@
+{
+  "locations": [
+    {
+      "name": "Site Nord",
+      "children": [
+        {
+          "name": "Atelier",
+          "children": [
+            { "name": "Tableau 1" },
+            { "name": "Tableau 2" },
+            { "name": "Tableau 3" },
+            { "name": "Tableau 4" },
+            { "name": "Outils mutualisés" }
+          ]
+        },
+        { "name": "Réserve" }
+      ]
+    },
+    { "name": "Site Sud", "children": [{ "name": "Atelier", "children": [{ "name": "Tableau 1" }] }] },
+    { "name": "Site Est", "children": [{ "name": "Local technique", "children": [{ "name": "Tableau 1" }] }] },
+    { "name": "Site Ouest", "children": [{ "name": "Local technique", "children": [{ "name": "Tableau 1" }] }] }
+  ],
+  "categories": [
+    { "name": "Électricité", "children": [{ "name": "Mesure" }, { "name": "Câblage" }] },
+    { "name": "Plomberie", "children": [{ "name": "Sertissage" }, { "name": "Coupe et cintrage" }] },
+    { "name": "Construction", "children": [{ "name": "Perçage" }, { "name": "Fixation" }] },
+    { "name": "Outillage à main" },
+    { "name": "Électroportatif" }
+  ],
+  "kit": [
+    { "name": "Tournevis plat 4 mm", "categories": ["Outillage à main", "Électricité"] },
+    { "name": "Tournevis cruciforme PH2", "categories": ["Outillage à main"] },
+    { "name": "Pince universelle", "categories": ["Outillage à main", "Électricité"] },
+    { "name": "Pince coupante", "categories": ["Outillage à main", "Câblage"] },
+    { "name": "Pince à dénuder", "categories": ["Câblage"] },
+    { "name": "Marteau 500 g", "categories": ["Outillage à main", "Construction"] },
+    { "name": "Mètre ruban 5 m", "categories": ["Outillage à main"] },
+    { "name": "Niveau à bulle 60 cm", "categories": ["Construction"] },
+    { "name": "Clé à molette 250 mm", "categories": ["Outillage à main", "Plomberie"] },
+    { "name": "Testeur de tension", "categories": ["Mesure"] },
+    { "name": "Visseuse sans fil", "categories": ["Électroportatif", "Fixation"] },
+    { "name": "Foreuse à percussion", "categories": ["Électroportatif", "Perçage"] }
+  ],
+  "kitLocations": [
+    "Site Nord/Atelier/Tableau 1",
+    "Site Nord/Atelier/Tableau 2",
+    "Site Nord/Atelier/Tableau 3",
+    "Site Nord/Atelier/Tableau 4",
+    "Site Sud/Atelier/Tableau 1",
+    "Site Est/Local technique/Tableau 1",
+    "Site Ouest/Local technique/Tableau 1"
+  ],
+  "tools": [
+    {
+      "name": "Sertisseuse",
+      "location": "Site Nord/Atelier/Outils mutualisés",
+      "categories": ["Sertissage", "Électroportatif"],
+      "description": "Coffret avec mâchoires 16, 20 et 26 mm. Recharger la batterie avant de la ranger."
+    },
+    { "name": "Carotteuse", "location": "Site Nord/Atelier/Outils mutualisés", "categories": ["Perçage", "Électroportatif"] },
+    { "name": "Mèche béton longue 16 × 600 mm", "location": "Site Nord/Atelier/Outils mutualisés", "categories": ["Perçage"] },
+    { "name": "Cintreuse", "location": "Site Nord/Atelier/Outils mutualisés", "categories": ["Coupe et cintrage"] },
+    { "name": "Multimètre", "location": "Site Nord/Atelier/Outils mutualisés", "categories": ["Mesure"] },
+    { "name": "Échelle télescopique", "location": "Site Nord/Réserve", "categories": ["Construction"] }
+  ],
+  "users": [
+    { "name": "Camille Dubois", "email": "camille@example.org", "role": "tech" },
+    { "name": "Noah Peeters", "email": "noah@example.org", "role": "tech" },
+    { "name": "Lina Haddad", "email": "lina@example.org", "role": "tech" },
+    { "name": "Tom Maes", "email": "tom@example.org", "role": "admin" }
+  ],
+  "alertRecipients": [
+    { "alertType": "transfer_requested", "site": null, "email": "gestion-outils@example.org" },
+    { "alertType": "status_changed", "site": null, "email": "gestion-outils@example.org" },
+    { "alertType": "location_changed", "site": "Site Nord", "email": "atelier-nord@example.org" },
+    { "alertType": "location_changed", "site": "Site Sud", "email": "atelier-sud@example.org" }
+  ]
+}

@@ -1,0 +1,172 @@
+// Statuts des outils : libellé, couleur, statut par défaut, et case « alerte mail » qui décide
+// si un passage à ce statut prévient les destinataires configurés.
+
+import { ActionIcon, Button, ColorSwatch, Group, Radio, Select, Stack, Switch, Table, TextInput, Title } from '@mantine/core';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { useEffect, useState } from 'react';
+
+import { LIMITS } from '../../shared/types.ts';
+import type { StatusDTO } from '../../shared/types.ts';
+import { api } from '../api.ts';
+import { useI18n } from '../i18n/index.ts';
+import { useCatalog } from '../state/sync.tsx';
+import type { Catalog } from '../state/sync.tsx';
+import { useRun } from './hooks.ts';
+
+const COLORS = ['green', 'lime', 'yellow', 'orange', 'red', 'pink', 'grape', 'violet', 'blue', 'cyan', 'teal', 'gray'];
+
+function ColorSelect({ value, onChange, label }: { value: string; onChange: (value: string) => void; label?: string }) {
+  return (
+    <Select
+      aria-label={label}
+      data={COLORS}
+      value={value}
+      onChange={(next) => next && onChange(next)}
+      allowDeselect={false}
+      w={130}
+      leftSection={<ColorSwatch color={`var(--mantine-color-${value}-6)`} size={14} />}
+      renderOption={({ option }) => (
+        <Group gap="xs">
+          <ColorSwatch color={`var(--mantine-color-${option.value}-6)`} size={14} />
+          {option.label}
+        </Group>
+      )}
+    />
+  );
+}
+
+function StatusRow({ status }: { status: StatusDTO }) {
+  const { t } = useI18n();
+  const run = useRun();
+  const [name, setName] = useState(status.name);
+  // Affichage immédiat du réglage, sans attendre l'aller-retour avec le serveur.
+  const [emailAlert, setEmailAlert] = useState(status.emailAlert);
+  const [color, setColor] = useState(status.color);
+  useEffect(() => setEmailAlert(status.emailAlert), [status.emailAlert]);
+  useEffect(() => setColor(status.color), [status.color]);
+
+  const save = (patch: Parameters<typeof api.admin.statuses.update>[1]): void => {
+    void run(() => api.admin.statuses.update(status.id, patch)).then((ok) => {
+      // Refusé par le serveur : on revient à ce qui est réellement enregistré.
+      if (!ok) {
+        setEmailAlert(status.emailAlert);
+        setColor(status.color);
+      }
+    });
+  };
+
+  return (
+    <Table.Tr data-testid="status-row" data-name={status.name}>
+      <Table.Td>
+        <TextInput
+          value={name}
+          onChange={(event) => setName(event.currentTarget.value)}
+          onBlur={() => {
+            if (name.trim() !== '' && name.trim() !== status.name) save({ name: name.trim() });
+            else setName(status.name);
+          }}
+          maxLength={LIMITS.name}
+          aria-label={t('common.name')}
+        />
+      </Table.Td>
+      <Table.Td>
+        <ColorSelect
+          value={color}
+          onChange={(next) => {
+            setColor(next);
+            save({ color: next });
+          }}
+          label={t('admin.statuses.color')}
+        />
+      </Table.Td>
+      <Table.Td>
+        <Switch
+          checked={emailAlert}
+          onChange={(event) => {
+            const next = event.currentTarget.checked;
+            setEmailAlert(next);
+            save({ emailAlert: next });
+          }}
+          aria-label={t('admin.statuses.alert')}
+          data-testid="status-alert"
+        />
+      </Table.Td>
+      <Table.Td>
+        <Radio
+          checked={status.isDefault}
+          onChange={() => save({ isDefault: true })}
+          aria-label={t('admin.statuses.default')}
+          name="default-status"
+        />
+      </Table.Td>
+      <Table.Td>
+        <ActionIcon
+          variant="subtle"
+          color="red"
+          disabled={status.isDefault}
+          onClick={() => void run(() => api.admin.statuses.remove(status.id), t('common.done'))}
+          aria-label={t('common.delete')}
+        >
+          <IconTrash size={16} />
+        </ActionIcon>
+      </Table.Td>
+    </Table.Tr>
+  );
+}
+
+export function AdminStatuses() {
+  const { t } = useI18n();
+  const catalog = useCatalog() as Catalog;
+  const run = useRun();
+  const [name, setName] = useState('');
+  const [color, setColor] = useState('blue');
+
+  const add = async (): Promise<void> => {
+    const ok = await run(() => api.admin.statuses.create({ name: name.trim(), color, emailAlert: false }), t('common.done'));
+    if (ok) setName('');
+  };
+
+  return (
+    <Stack gap="md" maw={760}>
+      <Title order={3}>{t('admin.statuses')}</Title>
+      <Table verticalSpacing="xs">
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>{t('common.name')}</Table.Th>
+            <Table.Th>{t('admin.statuses.color')}</Table.Th>
+            <Table.Th>{t('admin.statuses.alert')}</Table.Th>
+            <Table.Th>{t('admin.statuses.default')}</Table.Th>
+            <Table.Th w={40} />
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {catalog.snapshot.statuses.map((status) => (
+            <StatusRow key={`${status.id}:${status.name}`} status={status} />
+          ))}
+        </Table.Tbody>
+      </Table>
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void add();
+        }}
+      >
+        <Group gap="xs" align="flex-end">
+          <TextInput
+            label={t('admin.statuses.new')}
+            value={name}
+            onChange={(event) => setName(event.currentTarget.value)}
+            maxLength={LIMITS.name}
+            w={260}
+            data-testid="status-name"
+          />
+          <ColorSelect value={color} onChange={setColor} label={t('admin.statuses.color')} />
+          <Button type="submit" leftSection={<IconPlus size={16} />} disabled={name.trim() === ''} data-testid="status-add">
+            {t('common.add')}
+          </Button>
+        </Group>
+      </form>
+    </Stack>
+  );
+}

@@ -1,0 +1,11 @@
+node_modules
+dist
+data
+.git
+.env
+tests
+test-results
+playwright-report
+meeting.txt
+*.pdf
+seed/local.json

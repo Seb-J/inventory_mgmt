@@ -1,0 +1,24 @@
+# Déploiement sur une seule machine (testé pour ARM64 comme pour x86-64).
+# Lancer : cp .env.example .env, adapter, puis `docker compose up -d --build`.
+services:
+  outils:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - outils-data:/data
+    # Écoute en local uniquement : l'accès public passe par un proxy ou un tunnel (HTTPS obligatoire
+    # pour la caméra et le mode hors-ligne). Derrière cloudflared ou nginx dans un autre conteneur,
+    # retirer `ports` et rattacher ce service au réseau du proxy.
+    ports:
+      - "127.0.0.1:8787:8787"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  outils-data:

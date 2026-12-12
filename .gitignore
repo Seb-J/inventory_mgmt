@@ -1,0 +1,15 @@
+node_modules/
+dist/
+data/
+.env
+*.log
+test-results/
+playwright-report/
+.playwright/
+
+# Notes internes de cadrage : noms de personnes et détails de sites, à ne pas publier.
+meeting.txt
+*.pdf
+
+# Données de démo locales (vrais noms de sites) : seul seed/demo.json est versionné.
+seed/local.json
