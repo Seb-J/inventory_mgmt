@@ -70,17 +70,27 @@ entre deux téléphones et horloges déréglées y sont rejoués.
 
 ## Déployer
 
-L'application est un seul conteneur, avec un volume pour la base et les photos.
+L'application est un seul conteneur, avec un volume pour la base et les photos. Un second
+conteneur, `cloudflared`, lui donne son adresse HTTPS publique par un tunnel Cloudflare.
 
 ```bash
-cp .env.example .env    # PUBLIC_URL, ADMIN_EMAIL, ADMIN_PASSWORD, TRUST_PROXY selon le proxy placé devant
-docker compose up -d --build
+cp .env.example .env    # PUBLIC_URL, TRUST_PROXY=cloudflare, CLOUDFLARE_TUNNEL_TOKEN, ADMIN_EMAIL, ADMIN_PASSWORD
+docker compose --profile prod up -d --build
 ```
 
 Points d'attention :
 
 - **HTTPS obligatoire.** La caméra et le mode hors-ligne ne fonctionnent que sur une adresse en
-  `https://` (ou `localhost`). Un tunnel Cloudflare ou un proxy nginx devant le conteneur convient.
+  `https://` (ou `localhost`).
+- **Tunnel Cloudflare authentifié par jeton.** Créer un tunnel dans le tableau de bord Cloudflare
+  Zero Trust, y déclarer le nom public de `PUBLIC_URL` avec comme service `http://outils:8787`,
+  puis copier le jeton du tunnel dans `CLOUDFLARE_TUNNEL_TOKEN`. Aucun port n'est ouvert sur la
+  machine, et le jeton reste dans `.env`, qui n'est pas versionné. Hors Docker, le même tunnel se
+  lance avec `TUNNEL_TOKEN=… cloudflared tunnel --no-autoupdate run`, le service étant alors
+  `http://localhost:8787`.
+- **Sans tunnel.** `docker compose up -d --build`, sans le profil `prod`, ne démarre que
+  l'application, joignable sur `http://localhost:8787` : à placer derrière son propre proxy HTTPS,
+  avec `TRUST_PROXY=forwarded`.
 - **`PUBLIC_URL` est imprimée dans chaque QR.** Elle doit être définitive avant d'imprimer les
   vraies étiquettes. Le scanner de l'application, lui, ne lit que le code : une étiquette imprimée
   avec une ancienne adresse y reste lisible.

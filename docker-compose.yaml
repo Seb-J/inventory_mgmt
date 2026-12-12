@@ -1,20 +1,62 @@
-# Déploiement sur une seule machine (testé pour ARM64 comme pour x86-64).
-# Lancer : cp .env.example .env, adapter, puis `docker compose up -d --build`.
+# Déploiement sur une seule machine (ARM64 ou x86-64).
+# Lancer : cp .env.example .env, adapter, puis au choix :
+#   docker compose --profile prod up -d --build   # application + tunnel Cloudflare (CLOUDFLARE_TUNNEL_TOKEN)
+#   docker compose up -d --build                  # application seule, sur http://localhost:8787
+
+# Un réseau par liaison : cloudflared ne voit que l'application, et le réseau qui les relie n'a pas
+# d'accès à Internet.
+networks:
+  tunnel_egress:   # cloudflared -> Cloudflare
+  edge:            # cloudflared -> outils
+    internal: true
+
 services:
   outils:
     build: .
     restart: unless-stopped
     env_file: .env
+    environment:
+      # Dans le conteneur, ces trois valeurs sont fixes, quoi que dise le .env (prévu aussi pour un
+      # lancement hors Docker).
+      HOST: "0.0.0.0"
+      PORT: "8787"
+      DATA_DIR: /data
+      # Le jeton du tunnel ne concerne que cloudflared : il n'entre pas dans ce conteneur.
+      CLOUDFLARE_TUNNEL_TOKEN: ""
     volumes:
       - outils-data:/data
-    # Écoute en local uniquement : l'accès public passe par un proxy ou un tunnel (HTTPS obligatoire
-    # pour la caméra et le mode hors-ligne). Derrière cloudflared ou nginx dans un autre conteneur,
-    # retirer `ports` et rattacher ce service au réseau du proxy.
+    networks:
+      - default   # sortie vers le serveur SMTP
+      - edge
+    # Écoute en local uniquement : l'accès public passe par le tunnel (HTTPS obligatoire pour la
+    # caméra et le mode hors-ligne). Avec le profil prod, ce port ne sert plus qu'au diagnostic
+    # depuis la machine elle-même et peut être retiré.
     ports:
       - "127.0.0.1:8787:8787"
     read_only: true
     tmpfs:
       - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # Tunnel Cloudflare authentifié par jeton : donne à l'application son adresse HTTPS publique sans
+  # ouvrir de port sur la machine. Dans le tunnel, le service du nom public est http://outils:8787.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2
+    restart: unless-stopped
+    profiles:
+      - prod
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}
+    networks:
+      - tunnel_egress
+      - edge
+    depends_on:
+      - outils
+    read_only: true
     cap_drop:
       - ALL
     security_opt:
