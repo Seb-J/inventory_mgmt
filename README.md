@@ -84,7 +84,9 @@ Points d'attention :
   `https://` (ou `localhost`).
 - **Tunnel Cloudflare authentifié par jeton.** Créer un tunnel dans le tableau de bord Cloudflare
   Zero Trust, y déclarer le nom public de `PUBLIC_URL` avec comme service `http://outils:8787`,
-  puis copier le jeton du tunnel dans `CLOUDFLARE_TUNNEL_TOKEN`. Aucun port n'est ouvert sur la
+  puis copier le jeton du tunnel dans `CLOUDFLARE_TUNNEL_TOKEN`. Pour un tunnel créé en ligne de
+  commande (`cloudflared tunnel create`, puis `route dns` et `token`), ce service est déjà réglé
+  par `TUNNEL_URL` dans `docker-compose.yaml`. Aucun port n'est ouvert sur la
   machine, et le jeton reste dans `.env`, qui n'est pas versionné. Hors Docker, le même tunnel se
   lance avec `TUNNEL_TOKEN=… cloudflared tunnel --no-autoupdate run`, le service étant alors
   `http://localhost:8787`.

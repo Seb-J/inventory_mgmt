@@ -51,6 +51,9 @@ services:
     command: tunnel --no-autoupdate run
     environment:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}
+      # Service servi par le tunnel quand il n'a pas de configuration dans le tableau de bord
+      # Cloudflare (tunnel créé en ligne de commande) ; sinon c'est celle du tableau de bord qui vaut.
+      - TUNNEL_URL=http://outils:8787
     networks:
       - tunnel_egress
       - edge
