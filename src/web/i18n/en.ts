@@ -60,6 +60,9 @@ export const en: Record<Key, string> = {
   'error.too_large': 'File too large.',
   'error.server_error': 'Server error. Try again.',
   'error.network': 'No network. Try again when you have signal.',
+  'error.timeout': 'The server is taking too long to respond. Try again.',
+  'error.unreachable': 'The server cannot be reached (code {status}). Try again in a moment.',
+  'common.retry': 'Try again',
 
   'nav.tools': 'Tools',
   'nav.scan': 'Scan',
@@ -313,6 +316,7 @@ export const en: Record<Key, string> = {
   'admin.emails.demo': 'SMTP is not configured: emails are not sent. They are listed here, links included, so you can pass them on yourself.',
   'admin.emails.pending': 'pending',
   'admin.emails.sent': 'sent',
+  'admin.emails.notSent': 'not sent',
   'admin.emails.failed': 'failed: {error}',
   'admin.emails.empty': 'No email.',
 

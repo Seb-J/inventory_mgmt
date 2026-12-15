@@ -100,3 +100,26 @@ body {
     margin: 8mm;
   }
 }
+
+/* Administration sur téléphone : une ligne de liste à la place d'une ligne de tableau. */
+.admin-row {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* Calendrier des transferts : sur un écran étroit, la barre d'outils passe à la ligne au lieu de se chevaucher. */
+@media (max-width: 47.99em) {
+  .fc .fc-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fc .fc-toolbar-title {
+    font-size: 1.15rem;
+  }
+  .fc .fc-button {
+    padding: 0.3em 0.6em;
+  }
+  .fc .fc-list-event {
+    cursor: pointer;
+  }
+}

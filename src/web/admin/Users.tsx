@@ -1,17 +1,19 @@
 // Utilisateurs : création (lien envoyé pour choisir son mot de passe), validation des comptes
-// créés par les personnes elles-mêmes, rôle, désactivation.
+// créés par les personnes elles-mêmes, rôle, désactivation. Tableau sur ordinateur, liste sur téléphone.
 
 import { ActionIcon, Badge, Button, Group, Menu, Modal, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { IconDots, IconPlus } from '@tabler/icons-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { LIMITS, LOCALES } from '../../shared/types.ts';
 import type { AdminUser, Locale, Role } from '../../shared/types.ts';
 import { api } from '../api.ts';
-import { Notice, PageLoader } from '../components/common.tsx';
+import { PageLoader } from '../components/common.tsx';
 import { LOCALE_NAMES, useI18n } from '../i18n/index.ts';
 import { useMe } from '../state/auth.tsx';
-import { useAsyncData, useRun } from './hooks.ts';
+import { useAsyncData, useIsMobile, useRun } from './hooks.ts';
+import { LoadError } from './parts.tsx';
 
 const STATUS_COLORS = { active: 'green', pending: 'orange', disabled: 'gray' } as const;
 
@@ -19,10 +21,11 @@ export function AdminUsers() {
   const { t } = useI18n();
   const me = useMe();
   const run = useRun();
+  const mobile = useIsMobile();
   const { data, error, reload } = useAsyncData(() => api.admin.users.list(), []);
   const [creating, setCreating] = useState(false);
 
-  if (!data) return error ? <Notice color="red">{error}</Notice> : <PageLoader />;
+  if (!data) return error ? <LoadError message={error} onRetry={reload} /> : <PageLoader />;
 
   const act = (operation: () => Promise<unknown>, success?: string): void => {
     void run(operation, success ?? t('common.done')).then(reload);
@@ -30,6 +33,28 @@ export function AdminUsers() {
   // Les comptes à valider en premier : c'est ce qui attend une action.
   const order = { pending: 0, active: 1, disabled: 2 } as const;
   const users = [...data].sort((a, b) => order[a.status] - order[b.status] || a.name.localeCompare(b.name));
+
+  // Communs aux deux présentations.
+  const badges = (user: AdminUser): ReactNode => (
+    <>
+      <Badge variant="light" color={user.role === 'admin' ? 'violet' : 'gray'}>
+        {t(`admin.users.role.${user.role}`)}
+      </Badge>
+      <Badge variant="light" color={STATUS_COLORS[user.status]}>
+        {t(`admin.users.status.${user.status}`)}
+      </Badge>
+    </>
+  );
+  const actions = (user: AdminUser): ReactNode => (
+    <Group gap="xs" justify="flex-end" wrap="nowrap">
+      {user.status === 'pending' && (
+        <Button size="compact-sm" color="green" onClick={() => act(() => api.admin.users.update(user.id, { status: 'active' }))} data-testid="approve">
+          {t('admin.users.approve')}
+        </Button>
+      )}
+      <UserMenu user={user} self={user.id === me.id} act={act} />
+    </Group>
+  );
 
   return (
     <Stack gap="md">
@@ -40,58 +65,73 @@ export function AdminUsers() {
         </Button>
       </Group>
 
-      <Table.ScrollContainer minWidth={640}>
-        <Table verticalSpacing="xs" highlightOnHover>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t('common.name')}</Table.Th>
-              <Table.Th>{t('common.email')}</Table.Th>
-              <Table.Th>{t('admin.users.role')}</Table.Th>
-              <Table.Th>{t('admin.users.status')}</Table.Th>
-              <Table.Th w={150} />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {users.map((user) => (
-              <Table.Tr key={user.id} data-testid="user-row" data-email={user.email}>
-                <Table.Td>
-                  <Text size="sm" fw={600}>
-                    {user.name}
+      {mobile ? (
+        <div data-testid="user-list">
+          {users.map((user) => (
+            <Group key={user.id} className="admin-row" wrap="nowrap" align="flex-start" gap="sm" data-testid="user-row" data-email={user.email}>
+              <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+                <Text size="sm" fw={600}>
+                  {user.name}
+                </Text>
+                <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+                  {user.email}
+                </Text>
+                {!user.hasPassword && (
+                  <Text size="xs" c="dimmed">
+                    {t('admin.users.noPassword')}
                   </Text>
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm">{user.email}</Text>
-                  {!user.hasPassword && (
-                    <Text size="xs" c="dimmed">
-                      {t('admin.users.noPassword')}
-                    </Text>
-                  )}
-                </Table.Td>
-                <Table.Td>
-                  <Badge variant="light" color={user.role === 'admin' ? 'violet' : 'gray'}>
-                    {t(`admin.users.role.${user.role}`)}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>
-                  <Badge variant="light" color={STATUS_COLORS[user.status]}>
-                    {t(`admin.users.status.${user.status}`)}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap="xs" justify="flex-end" wrap="nowrap">
-                    {user.status === 'pending' && (
-                      <Button size="compact-sm" color="green" onClick={() => act(() => api.admin.users.update(user.id, { status: 'active' }))} data-testid="approve">
-                        {t('admin.users.approve')}
-                      </Button>
-                    )}
-                    <UserMenu user={user} self={user.id === me.id} act={act} />
-                  </Group>
-                </Table.Td>
+                )}
+                <Group gap={6}>{badges(user)}</Group>
+              </Stack>
+              {actions(user)}
+            </Group>
+          ))}
+        </div>
+      ) : (
+        <Table.ScrollContainer minWidth={640}>
+          <Table verticalSpacing="xs" highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>{t('common.name')}</Table.Th>
+                <Table.Th>{t('common.email')}</Table.Th>
+                <Table.Th>{t('admin.users.role')}</Table.Th>
+                <Table.Th>{t('admin.users.status')}</Table.Th>
+                <Table.Th w={150} />
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+            </Table.Thead>
+            <Table.Tbody>
+              {users.map((user) => (
+                <Table.Tr key={user.id} data-testid="user-row" data-email={user.email}>
+                  <Table.Td>
+                    <Text size="sm" fw={600}>
+                      {user.name}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm">{user.email}</Text>
+                    {!user.hasPassword && (
+                      <Text size="xs" c="dimmed">
+                        {t('admin.users.noPassword')}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    <Badge variant="light" color={user.role === 'admin' ? 'violet' : 'gray'}>
+                      {t(`admin.users.role.${user.role}`)}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>
+                    <Badge variant="light" color={STATUS_COLORS[user.status]}>
+                      {t(`admin.users.status.${user.status}`)}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>{actions(user)}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      )}
 
       {creating && (
         <CreateUser

@@ -1,8 +1,10 @@
 // Fiches outils : liste filtrable, création, modification, duplication, photo, archivage.
+// Tableau sur ordinateur, liste de fiches condensées sur téléphone.
 
 import {
   ActionIcon,
   Badge,
+  Box,
   Button,
   Checkbox,
   FileButton,
@@ -23,20 +25,22 @@ import {
 import { notifications } from '@mantine/notifications';
 import { IconCopy, IconDots, IconExternalLink, IconPencil, IconPhoto, IconPlus, IconSearch, IconTag, IconTrash } from '@tabler/icons-react';
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { pathLabel, subtreeIds } from '../../shared/tree.ts';
 import { LIMITS } from '../../shared/types.ts';
 import type { AdminToolDTO, Id } from '../../shared/types.ts';
 import { api, errorMessage } from '../api.ts';
-import { EmptyState, locationPath, Notice, PageLoader, StatusBadge, ToolPhoto } from '../components/common.tsx';
+import { EmptyState, locationPath, PageLoader, StatusBadge, ToolPhoto } from '../components/common.tsx';
 import { TreeSelect } from '../components/TreeSelect.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { normalize } from '../lib/format.ts';
 import { compressImage } from '../lib/image.ts';
 import { useCatalog } from '../state/sync.tsx';
 import type { Catalog } from '../state/sync.tsx';
-import { useAsyncData, useRun } from './hooks.ts';
+import { useAsyncData, useIsMobile, useRun } from './hooks.ts';
+import { LoadError } from './parts.tsx';
 
 type Editing = { mode: 'create' } | { mode: 'edit'; tool: AdminToolDTO } | null;
 
@@ -45,6 +49,7 @@ export function AdminTools() {
   const catalog = useCatalog() as Catalog;
   const navigate = useNavigate();
   const run = useRun();
+  const mobile = useIsMobile();
   // Le numéro de révision change à chaque modification du catalogue : la liste se recharge d'elle-même.
   const { data, error, reload } = useAsyncData(() => api.admin.tools.list(), [catalog.snapshot.rev]);
 
@@ -73,7 +78,7 @@ export function AdminTools() {
     });
   }, [data, q, location, status, showArchived, catalog]);
 
-  if (!data) return error ? <Notice color="red">{error}</Notice> : <PageLoader />;
+  if (!data) return error ? <LoadError message={error} onRetry={reload} /> : <PageLoader />;
 
   const selectedRows = rows.filter((tool) => selected.has(tool.id));
   const allSelected = rows.length > 0 && selectedRows.length === rows.length;
@@ -87,6 +92,53 @@ export function AdminTools() {
   const printLabels = (tools: AdminToolDTO[]): void => {
     void navigate(`/admin/labels?t=${tools.map((tool) => tool.code).join(',')}`);
   };
+
+  // Communs aux deux présentations : tableau sur ordinateur, liste sur téléphone.
+  const selectAll = (
+    <Checkbox
+      checked={allSelected}
+      indeterminate={selectedRows.length > 0 && !allSelected}
+      onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((tool) => tool.id)))}
+      aria-label={t('common.all')}
+      label={mobile ? t('common.all') : undefined}
+      data-testid="select-all"
+    />
+  );
+  const rowMenu = (tool: AdminToolDTO): ReactNode => (
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target>
+        <ActionIcon variant="subtle" color="gray" aria-label={tool.name} data-testid="row-menu">
+          <IconDots size={18} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item leftSection={<IconPencil size={16} />} onClick={() => setEditing({ mode: 'edit', tool })}>
+          {t('common.edit')}
+        </Menu.Item>
+        <Menu.Item leftSection={<IconCopy size={16} />} onClick={() => setDuplicating(tool)}>
+          {t('admin.tools.duplicate')}
+        </Menu.Item>
+        <Menu.Item leftSection={<IconTag size={16} />} onClick={() => printLabels([tool])}>
+          {t('admin.tree.label')}
+        </Menu.Item>
+        {tool.archivedAt === null && (
+          <Menu.Item leftSection={<IconExternalLink size={16} />} component={Link} to={`/t/${tool.code}`}>
+            {t('admin.tools.open')}
+          </Menu.Item>
+        )}
+        <Menu.Divider />
+        {tool.archivedAt === null ? (
+          <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={() => setArchiving(tool)}>
+            {t('admin.tools.archive')}
+          </Menu.Item>
+        ) : (
+          <Menu.Item onClick={() => void run(() => api.admin.tools.restore(tool.id), t('common.done')).then(reload)}>
+            {t('admin.tools.restore')}
+          </Menu.Item>
+        )}
+      </Menu.Dropdown>
+    </Menu>
+  );
 
   return (
     <Stack gap="md">
@@ -110,19 +162,20 @@ export function AdminTools() {
           leftSection={<IconSearch size={16} />}
           value={q}
           onChange={(event) => setQ(event.currentTarget.value)}
-          w={240}
+          w={{ base: '100%', sm: 240 }}
           data-testid="admin-search"
         />
-        <div style={{ width: 260 }}>
-          <TreeSelect tree={catalog.locations} value={location} onChange={setLocation} clearable />
-        </div>
+        {/* Sur téléphone, les deux filtres se partagent une ligne. */}
+        <Box w={{ base: 'calc(50% - 5px)', sm: 260 }}>
+          <TreeSelect tree={catalog.locations} value={location} onChange={setLocation} placeholder={t('tool.location')} clearable />
+        </Box>
         <Select
           placeholder={t('filter.status')}
           data={[{ value: 'notok', label: t('admin.tools.notOk') }, ...catalog.snapshot.statuses.map((s) => ({ value: s.id, label: s.name }))]}
           value={status}
           onChange={setStatus}
           clearable
-          w={220}
+          w={{ base: 'calc(50% - 5px)', sm: 220 }}
         />
         <Switch label={t('admin.tools.showArchived')} checked={showArchived} onChange={(event) => setShowArchived(event.currentTarget.checked)} />
         <Text size="sm" c="dimmed" ml="auto">
@@ -132,20 +185,52 @@ export function AdminTools() {
 
       {rows.length === 0 ? (
         <EmptyState>{t('list.empty')}</EmptyState>
+      ) : mobile ? (
+        <div data-testid="admin-tool-list">
+          <Box className="admin-row">{selectAll}</Box>
+          {rows.map((tool) => (
+            <Group
+              key={tool.id}
+              className="admin-row"
+              wrap="nowrap"
+              align="flex-start"
+              gap="sm"
+              data-testid="admin-tool-row"
+              data-code={tool.code}
+              style={tool.archivedAt ? { opacity: 0.55 } : undefined}
+            >
+              <Checkbox mt={12} checked={selected.has(tool.id)} onChange={() => toggle(tool.id)} aria-label={tool.name} />
+              <ToolPhoto file={tool.thumb} size={44} />
+              <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+                <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>
+                  {tool.name}
+                </Text>
+                <Text size="xs" c="dimmed">
+                  <Text span ff="monospace" fw={600}>
+                    {tool.code}
+                  </Text>{' '}
+                  · {locationPath(catalog, tool.locationId)}
+                </Text>
+                <Group gap={6}>
+                  <StatusBadge status={catalog.statuses.get(tool.statusId)} size="xs" />
+                  {tool.archivedAt !== null && (
+                    <Badge size="xs" color="gray">
+                      {t('admin.tools.archived')}
+                    </Badge>
+                  )}
+                  {tool.holderId && <Text size="xs">{catalog.userNames.get(tool.holderId) ?? '?'}</Text>}
+                </Group>
+              </Stack>
+              {rowMenu(tool)}
+            </Group>
+          ))}
+        </div>
       ) : (
         <Table.ScrollContainer minWidth={760}>
           <Table highlightOnHover verticalSpacing="xs">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th w={36}>
-                  <Checkbox
-                    checked={allSelected}
-                    indeterminate={selectedRows.length > 0 && !allSelected}
-                    onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((tool) => tool.id)))}
-                    aria-label={t('common.all')}
-                    data-testid="select-all"
-                  />
-                </Table.Th>
+                <Table.Th w={36}>{selectAll}</Table.Th>
                 <Table.Th w={48} />
                 <Table.Th>{t('common.name')}</Table.Th>
                 <Table.Th>{t('tool.code')}</Table.Th>
@@ -188,41 +273,7 @@ export function AdminTools() {
                   <Table.Td>
                     <Text size="sm">{tool.holderId ? (catalog.userNames.get(tool.holderId) ?? '?') : ''}</Text>
                   </Table.Td>
-                  <Table.Td>
-                    <Menu position="bottom-end" withinPortal>
-                      <Menu.Target>
-                        <ActionIcon variant="subtle" color="gray" aria-label={tool.name} data-testid="row-menu">
-                          <IconDots size={18} />
-                        </ActionIcon>
-                      </Menu.Target>
-                      <Menu.Dropdown>
-                        <Menu.Item leftSection={<IconPencil size={16} />} onClick={() => setEditing({ mode: 'edit', tool })}>
-                          {t('common.edit')}
-                        </Menu.Item>
-                        <Menu.Item leftSection={<IconCopy size={16} />} onClick={() => setDuplicating(tool)}>
-                          {t('admin.tools.duplicate')}
-                        </Menu.Item>
-                        <Menu.Item leftSection={<IconTag size={16} />} onClick={() => printLabels([tool])}>
-                          {t('admin.tree.label')}
-                        </Menu.Item>
-                        {tool.archivedAt === null && (
-                          <Menu.Item leftSection={<IconExternalLink size={16} />} component={Link} to={`/t/${tool.code}`}>
-                            {t('admin.tools.open')}
-                          </Menu.Item>
-                        )}
-                        <Menu.Divider />
-                        {tool.archivedAt === null ? (
-                          <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={() => setArchiving(tool)}>
-                            {t('admin.tools.archive')}
-                          </Menu.Item>
-                        ) : (
-                          <Menu.Item onClick={() => void run(() => api.admin.tools.restore(tool.id), t('common.done')).then(reload)}>
-                            {t('admin.tools.restore')}
-                          </Menu.Item>
-                        )}
-                      </Menu.Dropdown>
-                    </Menu>
-                  </Table.Td>
+                  <Table.Td>{rowMenu(tool)}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -331,6 +382,7 @@ function ToolEditor({
 }) {
   const { t } = useI18n();
   const run = useRun();
+  const mobile = useIsMobile();
   // Fiche créée pendant cette session d'édition : si l'envoi de la photo échoue ensuite, un nouvel
   // « Enregistrer » complète cette fiche au lieu d'en créer une seconde.
   const [created, setCreated] = useState<AdminToolDTO | null>(null);
@@ -401,7 +453,7 @@ function ToolEditor({
   const currentPhoto = photo === 'remove' ? null : (existing?.photo ?? null);
 
   return (
-    <Modal opened onClose={onClose} title={editing.mode === 'edit' ? t('admin.tools.edit') : t('admin.tools.new')} size="lg">
+    <Modal opened onClose={onClose} title={editing.mode === 'edit' ? t('admin.tools.edit') : t('admin.tools.new')} size="lg" fullScreen={mobile}>
       <Stack gap="sm">
         <TextInput
           label={t('common.name')}

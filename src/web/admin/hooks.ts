@@ -1,10 +1,19 @@
 // Outils communs aux écrans d'administration (qui travaillent en ligne, directement sur l'API).
 
+import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useCallback, useEffect, useState } from 'react';
 
 import { errorMessage } from '../api.ts';
 import { useEngine } from '../state/sync.tsx';
+
+/**
+ * Écran étroit (téléphone) : même seuil que le menu latéral, qui se replie alors derrière un bouton.
+ * Les tableaux y deviennent des listes et les fenêtres de saisie passent en plein écran.
+ */
+export function useIsMobile(): boolean {
+  return useMediaQuery('(max-width: 47.99em)', false, { getInitialValueInEffect: false });
+}
 
 export interface AsyncData<T> {
   data: T | null;

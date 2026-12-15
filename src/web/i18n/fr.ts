@@ -61,6 +61,9 @@ export const fr = {
   'error.too_large': 'Fichier trop lourd.',
   'error.server_error': 'Erreur du serveur. Réessaie.',
   'error.network': 'Pas de réseau. Réessaie quand tu captes.',
+  'error.timeout': 'Le serveur met trop de temps à répondre. Réessaie.',
+  'error.unreachable': 'Le serveur est injoignable (code {status}). Réessaie dans un instant.',
+  'common.retry': 'Réessayer',
 
   'nav.tools': 'Outils',
   'nav.scan': 'Scanner',
@@ -314,6 +317,7 @@ export const fr = {
   'admin.emails.demo': 'SMTP non configuré : les mails ne partent pas. Ils sont listés ici, liens compris, pour que tu puisses les transmettre toi-même.',
   'admin.emails.pending': 'en attente',
   'admin.emails.sent': 'envoyé',
+  'admin.emails.notSent': 'non envoyé',
   'admin.emails.failed': 'échec : {error}',
   'admin.emails.empty': 'Aucun mail.',
 

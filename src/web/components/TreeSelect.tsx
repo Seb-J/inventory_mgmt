@@ -15,6 +15,8 @@ interface Props<T extends TreeNode> {
   value: Id | null;
   onChange: (value: Id | null) => void;
   label?: string;
+  /** Texte du champ vide, quand « Choisir… » ne dit pas assez de quoi il s'agit. */
+  placeholder?: string;
   clearable?: boolean;
   required?: boolean;
   error?: string | null;
@@ -33,6 +35,9 @@ export function TreeSelect<T extends TreeNode>(props: Props<T>) {
   const { tree, value, onChange, confirmNonLeaf, exclude, nullLabel } = props;
   const { t } = useI18n();
   const [pending, setPending] = useState<T | null>(null);
+  // À la fermeture de la confirmation, le champ ne reprend la main que pour « Préciser » : en la
+  // reprenant, il rouvre sa liste (et le clavier du téléphone), ce qui n'a pas de sens après « Garder ».
+  const [refocus, setRefocus] = useState(true);
 
   const { data, depths, names } = useMemo(() => {
     const depths = new Map<string, number>();
@@ -55,15 +60,17 @@ export function TreeSelect<T extends TreeNode>(props: Props<T>) {
       return;
     }
     const node = tree.byId.get(next);
-    if (confirmNonLeaf && node && !isLeaf(tree, next)) setPending(node);
-    else onChange(next);
+    if (confirmNonLeaf && node && !isLeaf(tree, next)) {
+      setRefocus(true);
+      setPending(node);
+    } else onChange(next);
   };
 
   return (
     <>
       <Select
         label={props.label}
-        placeholder={t('tree.placeholder')}
+        placeholder={props.placeholder ?? t('tree.placeholder')}
         data={data}
         value={value ?? (nullLabel ? NULL_VALUE : null)}
         onChange={choose}
@@ -79,7 +86,7 @@ export function TreeSelect<T extends TreeNode>(props: Props<T>) {
           </Text>
         )}
       />
-      <Modal opened={pending !== null} onClose={() => setPending(null)} title={t('tree.notLeaf.title')} centered>
+      <Modal opened={pending !== null} onClose={() => setPending(null)} title={t('tree.notLeaf.title')} centered returnFocus={refocus}>
         <Text size="sm">{t('tree.notLeaf.body', { name: pending?.name ?? '' })}</Text>
         <Group justify="flex-end" mt="md">
           <Button variant="default" onClick={() => setPending(null)}>
@@ -87,6 +94,7 @@ export function TreeSelect<T extends TreeNode>(props: Props<T>) {
           </Button>
           <Button
             onClick={() => {
+              setRefocus(false);
               if (pending) onChange(pending.id);
               setPending(null);
             }}

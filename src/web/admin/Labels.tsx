@@ -1,7 +1,7 @@
 // Étiquettes à imprimer. Le QR encode l'adresse complète de la fiche (l'appareil photo du
 // téléphone l'ouvre directement) ; sous le QR, seuls le nom et le mini-code sont imprimés.
 
-import { Button, Checkbox, Group, SegmentedControl, Stack, Text, Title } from '@mantine/core';
+import { Box, Button, Checkbox, Group, SegmentedControl, Stack, Text, Title } from '@mantine/core';
 import { IconPrinter } from '@tabler/icons-react';
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useState } from 'react';
@@ -118,9 +118,9 @@ export function AdminLabels() {
               ]}
             />
           </div>
-          <div style={{ width: 280 }}>
+          <Box w={{ base: '100%', sm: 280 }}>
             <TreeSelect tree={catalog.locations} value={selectedLocation} onChange={setLocation} label={t('admin.labels.locations')} clearable />
-          </div>
+          </Box>
           <Checkbox
             label={t('admin.labels.withChildren')}
             checked={withChildren}

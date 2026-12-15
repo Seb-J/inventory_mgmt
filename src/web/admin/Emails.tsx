@@ -9,18 +9,21 @@ import { useI18n } from '../i18n/index.ts';
 import { formatDateTime } from '../lib/format.ts';
 import { useAuth } from '../state/auth.tsx';
 import { useAsyncData } from './hooks.ts';
+import { LoadError } from './parts.tsx';
 
 export function AdminEmails() {
   const { t, locale } = useI18n();
   const { config } = useAuth();
-  const { data, error } = useAsyncData(() => api.admin.emails(), []);
+  const { data, error, reload } = useAsyncData(() => api.admin.emails(), []);
+  // Sans SMTP, rien n'est parti : le journal ne doit pas afficher « envoyé ».
+  const demo = config !== null && !config.smtpConfigured;
 
-  if (!data) return error ? <Notice color="red">{error}</Notice> : <PageLoader />;
+  if (!data) return error ? <LoadError message={error} onRetry={reload} /> : <PageLoader />;
 
   return (
     <Stack gap="md" maw={860}>
       <Title order={3}>{t('admin.emails')}</Title>
-      {config && !config.smtpConfigured && <Notice>{t('admin.emails.demo')}</Notice>}
+      {demo && <Notice>{t('admin.emails.demo')}</Notice>}
       {data.length === 0 ? (
         <EmptyState>{t('admin.emails.empty')}</EmptyState>
       ) : (
@@ -28,7 +31,7 @@ export function AdminEmails() {
           {data.map((mail) => (
             <Accordion.Item key={mail.id} value={mail.id} data-testid="email-row" data-kind={mail.kind} data-recipient={mail.recipient}>
               <Accordion.Control>
-                <Group justify="space-between" wrap="nowrap" gap="sm">
+                <Group justify="space-between" gap="xs">
                   <div style={{ minWidth: 0 }}>
                     <Text size="sm" fw={600} lineClamp={1}>
                       {mail.subject}
@@ -37,12 +40,14 @@ export function AdminEmails() {
                       {mail.recipient} · {formatDateTime(mail.createdAt, locale)}
                     </Text>
                   </div>
-                  <Badge variant="light" color={mail.lastError ? 'red' : mail.sentAt ? 'green' : 'orange'} style={{ flexShrink: 0 }}>
+                  <Badge variant="light" color={mail.lastError ? 'red' : demo ? 'gray' : mail.sentAt ? 'green' : 'orange'} style={{ flexShrink: 0 }} data-testid="email-state">
                     {mail.lastError
                       ? t('admin.emails.failed', { error: mail.lastError.slice(0, 40) })
-                      : mail.sentAt
-                        ? t('admin.emails.sent')
-                        : t('admin.emails.pending')}
+                      : demo
+                        ? t('admin.emails.notSent')
+                        : mail.sentAt
+                          ? t('admin.emails.sent')
+                          : t('admin.emails.pending')}
                   </Badge>
                 </Group>
               </Accordion.Control>

@@ -25,8 +25,23 @@ import type {
 import { computeView } from '../../shared/view.ts';
 import type { View } from '../../shared/view.ts';
 
-/** Pas de réseau, ou serveur injoignable : on réessaiera. */
-export class NetworkError extends Error {}
+/**
+ * Le serveur n'a pas pu être joint : on réessaiera. `kind` dit pourquoi, pour que le message affiché
+ * ne parle pas de réseau quand c'est le serveur qui ne répond pas :
+ *  - 'offline' : la requête n'est pas partie (pas de réseau, nom introuvable, connexion coupée) ;
+ *  - 'timeout' : partie, mais restée sans réponse ;
+ *  - 'unreachable' : un intermédiaire (tunnel, proxy) a répondu à la place du serveur, avec ce `status`.
+ */
+export class NetworkError extends Error {
+  readonly kind: 'offline' | 'timeout' | 'unreachable';
+  readonly status: number | null;
+
+  constructor(message: string, kind: 'offline' | 'timeout' | 'unreachable' = 'offline', status: number | null = null) {
+    super(message);
+    this.kind = kind;
+    this.status = status;
+  }
+}
 /** Session expirée : il faut se reconnecter, la file d'attente est conservée. */
 export class AuthError extends Error {}
 

@@ -63,6 +63,11 @@ function timeoutSignal(ms: number): AbortSignal {
   return controller.signal;
 }
 
+/** Requête abandonnée par notre délai d'attente, et non refusée par le réseau. */
+function isTimeout(error: unknown): boolean {
+  return error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError');
+}
+
 interface RequestOptions {
   /** Ne pas déclencher la bascule « session expirée » de l'onglet (l'appelant gère lui-même le refus). */
   quietAuth?: boolean;
@@ -74,19 +79,31 @@ async function request<T>(method: string, url: string, body?: unknown, options: 
   const headers: Record<string, string> = {};
   const user = options.asUser ?? currentUserId;
   if (user) headers['X-Outils-User'] = user;
-  const init: RequestInit = { method, credentials: 'same-origin', signal: timeoutSignal(20_000), headers };
+  const init: RequestInit = { method, credentials: 'same-origin', headers };
   if (body instanceof FormData) {
     init.body = body;
   } else if (body !== undefined) {
     init.body = JSON.stringify(body);
     headers['Content-Type'] = 'application/json';
   }
+  const send = (): Promise<Response> => fetch(url, { ...init, signal: timeoutSignal(20_000) });
+  const failure = (error: unknown): NetworkError =>
+    isTimeout(error) ? new NetworkError('serveur sans réponse', 'timeout') : new NetworkError('réseau indisponible', 'offline');
 
   let response: Response;
   try {
-    response = await fetch(url, init);
-  } catch {
-    throw new NetworkError('réseau indisponible');
+    response = await send();
+  } catch (error) {
+    // Une lecture se rejoue sans risque : un second essai rattrape la connexion que le téléphone
+    // croyait encore ouverte (sortie de veille, changement d'antenne). Une écriture, elle, n'est
+    // jamais renvoyée d'office : elle a pu arriver.
+    if (method !== 'GET' || isTimeout(error)) throw failure(error);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    try {
+      response = await send();
+    } catch (again) {
+      throw failure(again);
+    }
   }
 
   if (response.status === 401) {
@@ -95,15 +112,15 @@ async function request<T>(method: string, url: string, body?: unknown, options: 
   }
   // Réponses d'un proxy ou d'un tunnel quand le serveur est injoignable.
   if (response.status === 502 || response.status === 503 || response.status === 504) {
-    throw new NetworkError(`serveur injoignable (${response.status})`);
+    throw new NetworkError(`serveur injoignable (${response.status})`, 'unreachable', response.status);
   }
 
   let data: unknown;
   try {
     data = await response.json();
   } catch {
-    // Page HTML d'un portail captif, par exemple : on ne la prend pas pour une réponse de l'application.
-    throw new NetworkError('réponse inattendue');
+    // Page HTML d'un tunnel, d'un proxy ou d'un portail captif : ce n'est pas une réponse de l'application.
+    throw new NetworkError(`réponse inattendue (${response.status})`, 'unreachable', response.status);
   }
   if (!response.ok) {
     throw new ApiError((data as { error?: ErrorCode } | null)?.error ?? 'server_error', response.status);
@@ -114,7 +131,11 @@ async function request<T>(method: string, url: string, body?: unknown, options: 
 /** Message lisible pour n'importe quelle erreur remontée par l'API. */
 export function errorMessage(error: unknown): string {
   const { t, td } = i18n();
-  if (error instanceof NetworkError) return t('error.network');
+  if (error instanceof NetworkError) {
+    if (error.kind === 'timeout') return t('error.timeout');
+    if (error.kind === 'unreachable') return t('error.unreachable', { status: error.status ?? 0 });
+    return t('error.network');
+  }
   if (error instanceof AuthError) return t('error.unauthorized');
   if (error instanceof ApiError) return td(`error.${error.code}`, 'error.server_error');
   return t('error.server_error');

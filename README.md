@@ -14,12 +14,13 @@ Sur téléphone, pour les techniciens :
 - reprendre un outil au nom d'un collègue, ou ranger l'outil d'un collègue (avec confirmation) ;
 - chercher un outil par nom, lieu, catégorie, statut ou détenteur ; voir **Mes outils** ;
 - signaler un changement de statut (bon état, en révision, hors service…), commenter (émojis compris) ;
-- demander un transfert vers un autre site, avec une date et une remarque ;
+- demander un transfert vers un autre site, avec une date et une remarque ; sur la fiche, le bouton de
+  transfert reste rouge tant que l'outil n'est pas arrivé ;
 - déposer un outil sur un autre lieu en scannant le QR de ce lieu ;
 - consulter tout le catalogue et agir **sans réseau** : les gestes partent dès que le réseau revient.
 - installer l'application sur l'écran d'accueil : elle le propose d'elle-même tant que ce n'est pas fait.
 
-Sur ordinateur, pour les admins :
+Pour les admins, sur ordinateur comme sur téléphone (les tableaux y deviennent des listes) :
 
 - fiches outils : création, duplication (une fiche par objet physique), photo, archivage ;
 - étiquettes QR à imprimer, pour les outils comme pour les lieux ;

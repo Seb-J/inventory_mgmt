@@ -1,6 +1,7 @@
 // Suivi des transferts sur un calendrier unique. Les outils qui partent le même jour vers le même
 // site forment un seul bloc (« 7 outils → Site Sud »), d'une couleur par destination ; un clic
-// l'ouvre pour valider, mettre en route, déclarer l'arrivée ou changer la date.
+// l'ouvre pour valider, mettre en route, déclarer l'arrivée ou changer la date. Sur téléphone, le
+// calendrier s'ouvre en liste (la grille du mois reste à un bouton) et le détail d'un groupe en fiches.
 
 import type { EventClickArg, EventDropArg, EventInput } from '@fullcalendar/core';
 import frLocale from '@fullcalendar/core/locales/fr';
@@ -11,19 +12,21 @@ import listPlugin from '@fullcalendar/list';
 import FullCalendar from '@fullcalendar/react';
 import { Badge, Button, Group, Modal, Paper, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { rootOf } from '../../shared/tree.ts';
 import { ACTIVE_TRANSFER_STATES } from '../../shared/types.ts';
 import type { AdminTransferDTO, Id, TransferOp } from '../../shared/types.ts';
 import { api } from '../api.ts';
-import { locationPath, Notice } from '../components/common.tsx';
+import { locationPath } from '../components/common.tsx';
 import { TRANSFER_COLORS } from '../components/TransferPanel.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { formatDay, todayIso } from '../lib/format.ts';
 import { useCatalog } from '../state/sync.tsx';
 import type { Catalog } from '../state/sync.tsx';
-import { useAsyncData, useRun } from './hooks.ts';
+import { useAsyncData, useIsMobile, useRun } from './hooks.ts';
+import { LoadError } from './parts.tsx';
 
 const SITE_COLORS = ['#1971c2', '#2f9e44', '#e8590c', '#9c36b5', '#0c8599', '#c2255c', '#5f3dc4', '#846000'];
 
@@ -42,6 +45,7 @@ export function AdminTransfers() {
   const { t, tn, locale } = useI18n();
   const catalog = useCatalog() as Catalog;
   const run = useRun();
+  const mobile = useIsMobile();
   const [range, setRange] = useState({ from: todayIso(-45), to: todayIso(75) });
   const { data, error, reload } = useAsyncData(() => api.admin.transfers.list(range), [range.from, range.to, catalog.snapshot.rev]);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -109,7 +113,7 @@ export function AdminTransfers() {
     });
   };
 
-  if (!data && error) return <Notice color="red">{error}</Notice>;
+  if (!data && error) return <LoadError message={error} onRetry={reload} />;
 
   return (
     <Stack gap="md">
@@ -127,8 +131,8 @@ export function AdminTransfers() {
             </Text>
           ) : (
             todo.map((transfer) => (
-              <Group key={transfer.id} justify="space-between" wrap="nowrap" data-testid="todo-row">
-                <Text size="sm" style={{ minWidth: 0 }}>
+              <Group key={transfer.id} justify="flex-end" gap="xs" data-testid="todo-row">
+                <Text size="sm" style={{ flex: '1 1 240px', minWidth: 0 }}>
                   <b>{transfer.toolName}</b> → {locationPath(catalog, transfer.toLocationId)} · {formatDay(transfer.plannedDate, locale)} ·{' '}
                   {transfer.requestedByName}
                 </Text>
@@ -150,14 +154,22 @@ export function AdminTransfers() {
         </Stack>
       </Paper>
 
-      <Text size="xs" c="dimmed">
+      {/* Le glisser-déposer ne vaut que pour la grille : sur téléphone, la date se change dans le groupe. */}
+      <Text size="xs" c="dimmed" visibleFrom="sm">
         {t('admin.transfers.dragHint')}
       </Text>
-      <Paper withBorder p="sm" radius="md" data-testid="transfers-calendar">
+      <Paper withBorder p={{ base: 'xs', sm: 'sm' }} radius="md" data-testid="transfers-calendar" data-layout={mobile ? 'mobile' : 'desktop'}>
         <FullCalendar
+          // La vue de départ ne se règle qu'à la création : le calendrier est recréé si l'écran change de gabarit.
+          key={mobile ? 'mobile' : 'desktop'}
           plugins={[dayGridPlugin, listPlugin, interactionPlugin]}
-          initialView="dayGridMonth"
-          headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,dayGridWeek,dayGridDay,listMonth' }}
+          initialView={mobile ? 'listMonth' : 'dayGridMonth'}
+          headerToolbar={
+            mobile
+              ? { left: 'prev,next', center: 'title', right: 'today' }
+              : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,dayGridWeek,dayGridDay,listMonth' }
+          }
+          footerToolbar={mobile ? { center: 'listMonth,dayGridMonth' } : false}
           locales={[frLocale, nlLocale]}
           locale={locale}
           firstDay={1}
@@ -194,86 +206,131 @@ function GroupModal({
   apply: (ids: Id[], op: TransferOp) => Promise<boolean>;
 }) {
   const { t, tn, locale } = useI18n();
+  const mobile = useIsMobile();
   const [date, setDate] = useState(group.date);
   const active = group.transfers.filter((transfer) => ACTIVE_TRANSFER_STATES.includes(transfer.state));
   const ids = active.map((transfer) => transfer.id);
   const siteName = catalog.locations.byId.get(group.siteId)?.name ?? '?';
+
+  // Communs au tableau (ordinateur) et aux fiches (téléphone).
+  const stateBadge = (transfer: AdminTransferDTO): ReactNode => (
+    <Badge color={TRANSFER_COLORS[transfer.state]} style={{ minWidth: 'max-content', flexShrink: 0 }}>
+      {t(`transfer.state.${transfer.state}`)}
+    </Badge>
+  );
+  const rowActions = (transfer: AdminTransferDTO, size: 'compact-xs' | 'compact-sm'): ReactNode => (
+    <>
+      {transfer.state === 'requested' && (
+        <Button size={size} color="green" onClick={() => void apply([transfer.id], { type: 'approve' })} data-testid="row-approve">
+          {t('admin.transfers.approve')}
+        </Button>
+      )}
+      {(transfer.state === 'requested' || transfer.state === 'approved') && (
+        <Button size={size} color="blue" onClick={() => void apply([transfer.id], { type: 'start' })} data-testid="row-start">
+          {t('admin.transfers.start')}
+        </Button>
+      )}
+      {ACTIVE_TRANSFER_STATES.includes(transfer.state) && (
+        <>
+          <Button size={size} variant="default" onClick={() => void apply([transfer.id], { type: 'complete' })} data-testid="row-complete">
+            {t('admin.transfers.complete')}
+          </Button>
+          <Button
+            size={size}
+            variant="subtle"
+            color="red"
+            onClick={() => void apply([transfer.id], { type: 'cancel' })}
+            aria-label={t('admin.transfers.cancel')}
+            data-testid="row-cancel"
+          >
+            ✕
+          </Button>
+        </>
+      )}
+    </>
+  );
 
   return (
     <Modal
       opened
       onClose={onClose}
       size="xl"
+      fullScreen={mobile}
       title={`${formatDay(group.date, locale)} · ${tn('admin.transfers.group', group.transfers.length, { to: siteName })}`}
     >
       <Stack gap="md">
-        <Table.ScrollContainer minWidth={560}>
-          <Table verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t('admin.transfers.tool')}</Table.Th>
-                <Table.Th>{t('transfer.destination')}</Table.Th>
-                <Table.Th>{t('transfer.requestedBy')}</Table.Th>
-                <Table.Th>{t('transfer.state')}</Table.Th>
-                <Table.Th />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {group.transfers.map((transfer) => (
-                <Table.Tr key={transfer.id} data-testid="transfer-row" data-state={transfer.state}>
-                  <Table.Td>
-                    <Text size="sm" fw={600} component={Link} to={`/t/${transfer.toolCode}`} c="var(--mantine-color-text)">
-                      {transfer.toolName}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {locationPath(catalog, transfer.fromLocationId)}
-                    </Text>
-                    {transfer.remark && (
-                      <Text size="xs" style={{ whiteSpace: 'pre-wrap' }}>
-                        {transfer.remark}
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{locationPath(catalog, transfer.toLocationId)}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{transfer.requestedByName}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Badge color={TRANSFER_COLORS[transfer.state]} style={{ minWidth: 'max-content' }}>
-                      {t(`transfer.state.${transfer.state}`)}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    <Group gap={4} justify="flex-end" wrap="nowrap">
-                      {transfer.state === 'requested' && (
-                        <Button size="compact-xs" color="green" onClick={() => void apply([transfer.id], { type: 'approve' })} data-testid="row-approve">
-                          {t('admin.transfers.approve')}
-                        </Button>
-                      )}
-                      {(transfer.state === 'requested' || transfer.state === 'approved') && (
-                        <Button size="compact-xs" color="blue" onClick={() => void apply([transfer.id], { type: 'start' })} data-testid="row-start">
-                          {t('admin.transfers.start')}
-                        </Button>
-                      )}
-                      {ACTIVE_TRANSFER_STATES.includes(transfer.state) && (
-                        <>
-                          <Button size="compact-xs" variant="default" onClick={() => void apply([transfer.id], { type: 'complete' })} data-testid="row-complete">
-                            {t('admin.transfers.complete')}
-                          </Button>
-                          <Button size="compact-xs" variant="subtle" color="red" onClick={() => void apply([transfer.id], { type: 'cancel' })} data-testid="row-cancel">
-                            ✕
-                          </Button>
-                        </>
-                      )}
-                    </Group>
-                  </Table.Td>
+        {mobile ? (
+          <div data-testid="transfer-list">
+            {group.transfers.map((transfer) => (
+              <Stack key={transfer.id} gap={6} className="admin-row" data-testid="transfer-row" data-state={transfer.state}>
+                <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
+                  <Text size="sm" fw={600} component={Link} to={`/t/${transfer.toolCode}`} c="var(--mantine-color-text)" style={{ minWidth: 0 }}>
+                    {transfer.toolName}
+                  </Text>
+                  {stateBadge(transfer)}
+                </Group>
+                <Text size="xs" c="dimmed">
+                  {locationPath(catalog, transfer.fromLocationId)}
+                </Text>
+                <Text size="sm">→ {locationPath(catalog, transfer.toLocationId)}</Text>
+                <Text size="xs" c="dimmed">
+                  {t('transfer.requestedBy')} : {transfer.requestedByName}
+                </Text>
+                {transfer.remark && (
+                  <Text size="xs" style={{ whiteSpace: 'pre-wrap' }}>
+                    {transfer.remark}
+                  </Text>
+                )}
+                <Group gap="xs">{rowActions(transfer, 'compact-sm')}</Group>
+              </Stack>
+            ))}
+          </div>
+        ) : (
+          <Table.ScrollContainer minWidth={560}>
+            <Table verticalSpacing="xs">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>{t('admin.transfers.tool')}</Table.Th>
+                  <Table.Th>{t('transfer.destination')}</Table.Th>
+                  <Table.Th>{t('transfer.requestedBy')}</Table.Th>
+                  <Table.Th>{t('transfer.state')}</Table.Th>
+                  <Table.Th />
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+              </Table.Thead>
+              <Table.Tbody>
+                {group.transfers.map((transfer) => (
+                  <Table.Tr key={transfer.id} data-testid="transfer-row" data-state={transfer.state}>
+                    <Table.Td>
+                      <Text size="sm" fw={600} component={Link} to={`/t/${transfer.toolCode}`} c="var(--mantine-color-text)">
+                        {transfer.toolName}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {locationPath(catalog, transfer.fromLocationId)}
+                      </Text>
+                      {transfer.remark && (
+                        <Text size="xs" style={{ whiteSpace: 'pre-wrap' }}>
+                          {transfer.remark}
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{locationPath(catalog, transfer.toLocationId)}</Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{transfer.requestedByName}</Text>
+                    </Table.Td>
+                    <Table.Td>{stateBadge(transfer)}</Table.Td>
+                    <Table.Td>
+                      <Group gap={4} justify="flex-end" wrap="nowrap">
+                        {rowActions(transfer, 'compact-xs')}
+                      </Group>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        )}
 
         {ids.length > 0 && (
           <Paper withBorder p="sm" radius="md">

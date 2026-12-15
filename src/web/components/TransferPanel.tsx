@@ -1,5 +1,7 @@
-// Bouton de transfert d'une fiche outil. Sa couleur dit où en est la demande :
-// gris (aucune), rouge (demandée, à traiter), vert (validée), bleu (en route).
+// Bouton de transfert d'une fiche outil. Tant que l'outil n'est pas arrivé à destination, le bouton
+// reste rouge : il rappelle que l'outil est attendu ailleurs, que la demande soit validée ou non.
+// L'étape (demandé, validé, en route) se lit dans son libellé, et garde sa propre couleur dans le
+// détail qui s'ouvre au clic comme dans le calendrier des admins.
 
 import { Anchor, Badge, Button, Group, Modal, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -17,6 +19,10 @@ import type { Catalog } from '../state/sync.tsx';
 import { Field, locationPath } from './common.tsx';
 import { TreeSelect } from './TreeSelect.tsx';
 
+/** Couleur du rappel « attendu ailleurs » sur la fiche et dans la liste, tant que le transfert est en cours. */
+export const TRANSFER_PENDING_COLOR = 'red';
+
+/** Couleur de chaque étape, là où on suit l'avancement : détail du transfert, écrans d'administration. */
 export const TRANSFER_COLORS: Record<TransferState, string> = {
   requested: 'red',
   approved: 'green',
@@ -36,6 +42,7 @@ export function TransferPanel({ tool, transfer, catalog }: { tool: ToolDTO; tran
   const [error, setError] = useState<string | null>(null);
 
   const state = transfer?.state ?? 'none';
+  const active = transfer !== undefined && transfer.state !== 'done' && transfer.state !== 'cancelled';
 
   const submit = (): void => {
     if (!destination || !date) {
@@ -57,8 +64,8 @@ export function TransferPanel({ tool, transfer, catalog }: { tool: ToolDTO; tran
   return (
     <>
       <Button
-        variant={transfer ? 'filled' : 'default'}
-        color={transfer ? TRANSFER_COLORS[transfer.state] : 'gray'}
+        variant={active ? 'filled' : 'default'}
+        color={active ? TRANSFER_PENDING_COLOR : 'gray'}
         leftSection={<IconTruck size={18} />}
         onClick={() => setOpened(true)}
         fullWidth
@@ -74,7 +81,9 @@ export function TransferPanel({ tool, transfer, catalog }: { tool: ToolDTO; tran
         {transfer ? (
           <Stack gap="xs">
             <Field label={t('transfer.state')}>
-              <Badge color={TRANSFER_COLORS[transfer.state]}>{t(`transfer.state.${transfer.state}`)}</Badge>
+              <Badge color={TRANSFER_COLORS[transfer.state]} data-testid="transfer-state">
+                {t(`transfer.state.${transfer.state}`)}
+              </Badge>
             </Field>
             <Field label={t('transfer.from')}>
               <Text size="sm">{locationPath(catalog, transfer.fromLocationId)}</Text>

@@ -60,6 +60,9 @@ export const nl: Record<Key, string> = {
   'error.too_large': 'Bestand te groot.',
   'error.server_error': 'Serverfout. Probeer opnieuw.',
   'error.network': 'Geen netwerk. Probeer opnieuw wanneer je bereik hebt.',
+  'error.timeout': 'De server reageert te traag. Probeer opnieuw.',
+  'error.unreachable': 'De server is onbereikbaar (code {status}). Probeer zo meteen opnieuw.',
+  'common.retry': 'Opnieuw proberen',
 
   'nav.tools': 'Gereedschap',
   'nav.scan': 'Scannen',
@@ -313,6 +316,7 @@ export const nl: Record<Key, string> = {
   'admin.emails.demo': 'SMTP is niet ingesteld: e-mails worden niet verstuurd. Ze staan hier, met links, zodat je ze zelf kunt doorgeven.',
   'admin.emails.pending': 'in afwachting',
   'admin.emails.sent': 'verstuurd',
+  'admin.emails.notSent': 'niet verstuurd',
   'admin.emails.failed': 'mislukt: {error}',
   'admin.emails.empty': 'Geen e-mails.',
 

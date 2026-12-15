@@ -8,11 +8,12 @@ import { useState } from 'react';
 import { ALERT_TYPES } from '../../shared/types.ts';
 import type { AlertType } from '../../shared/types.ts';
 import { api } from '../api.ts';
-import { Notice, PageLoader } from '../components/common.tsx';
+import { PageLoader } from '../components/common.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { useCatalog } from '../state/sync.tsx';
 import type { Catalog } from '../state/sync.tsx';
 import { useAsyncData, useRun } from './hooks.ts';
+import { LoadError } from './parts.tsx';
 
 const ALL_SITES = '__all__';
 
@@ -25,7 +26,7 @@ export function AdminAlerts() {
   const [site, setSite] = useState<string>(ALL_SITES);
   const [email, setEmail] = useState('');
 
-  if (!data) return error ? <Notice color="red">{error}</Notice> : <PageLoader />;
+  if (!data) return error ? <LoadError message={error} onRetry={reload} /> : <PageLoader />;
 
   const sites = catalog.locations.children.get(null) ?? [];
   const siteName = (id: string | null): string => (id === null ? t('admin.alerts.allSites') : (catalog.locations.byId.get(id)?.name ?? '?'));
@@ -61,7 +62,7 @@ export function AdminAlerts() {
               )}
               {recipients.map((recipient) => (
                 <Group key={recipient.id} justify="space-between" wrap="nowrap" data-testid="recipient-row">
-                  <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+                  <Group gap="xs" style={{ minWidth: 0 }}>
                     <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
                       {recipient.email}
                     </Text>
@@ -97,7 +98,7 @@ export function AdminAlerts() {
             value={type}
             onChange={(value) => value && setType(value as AlertType)}
             allowDeselect={false}
-            w={230}
+            w={{ base: '100%', sm: 230 }}
             data-testid="alert-type"
           />
           <Select
@@ -106,7 +107,7 @@ export function AdminAlerts() {
             value={site}
             onChange={(value) => setSite(value ?? ALL_SITES)}
             allowDeselect={false}
-            w={190}
+            w={{ base: '100%', sm: 190 }}
             data-testid="alert-site"
           />
           <TextInput
@@ -114,7 +115,7 @@ export function AdminAlerts() {
             type="email"
             value={email}
             onChange={(event) => setEmail(event.currentTarget.value)}
-            w={240}
+            w={{ base: '100%', sm: 240 }}
             data-testid="alert-email"
           />
           <Button type="submit" leftSection={<IconPlus size={16} />} disabled={!email.includes('@')} data-testid="alert-add">

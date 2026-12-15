@@ -1,4 +1,5 @@
-// Administration, pensée pour l'ordinateur : fiches, utilisateurs, référentiels, transferts.
+// Administration : fiches, utilisateurs, référentiels, transferts. Pensée d'abord pour l'ordinateur,
+// utilisable sur téléphone : le menu se replie derrière un bouton et les tableaux deviennent des listes.
 
 import { AppShell, Burger, Group, NavLink, ScrollArea, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
@@ -52,7 +53,7 @@ function AdminLayout() {
   const [opened, { toggle, close }] = useDisclosure(false);
 
   return (
-    <AppShell header={{ height: 52 }} navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: !opened } }} padding="md">
+    <AppShell header={{ height: 52 }} navbar={{ width: 220, breakpoint: 'sm', collapsed: { mobile: !opened } }} padding={{ base: 'sm', sm: 'md' }}>
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="sm" wrap="nowrap">

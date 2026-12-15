@@ -10,7 +10,7 @@ import { Link, useSearchParams } from 'react-router';
 import { pathLabel, subtreeIds } from '../../shared/tree.ts';
 import type { Id, ToolDTO } from '../../shared/types.ts';
 import { EmptyState, HolderBadge, Notice, StatusBadge, ToolPhoto } from '../components/common.tsx';
-import { TRANSFER_COLORS } from '../components/TransferPanel.tsx';
+import { TRANSFER_PENDING_COLOR } from '../components/TransferPanel.tsx';
 import { TreeSelect } from '../components/TreeSelect.tsx';
 import { useI18n } from '../i18n/index.ts';
 import { normalize } from '../lib/format.ts';
@@ -76,7 +76,7 @@ function ToolRow({ tool, catalog }: { tool: ToolDTO; catalog: Catalog }) {
             {catalog.view.pendingToolIds.has(tool.id) && (
               <IconCloudUpload size={16} color="var(--mantine-color-orange-6)" aria-label={t('tool.pending')} />
             )}
-            {transfer && <IconTruck size={16} color={`var(--mantine-color-${TRANSFER_COLORS[transfer.state]}-6)`} />}
+            {transfer && <IconTruck size={16} color={`var(--mantine-color-${TRANSFER_PENDING_COLOR}-6)`} />}
             {status && !status.isDefault && <StatusBadge status={status} size="xs" />}
           </Group>
         </Stack>
